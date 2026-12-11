@@ -14,13 +14,13 @@ export function App() {
       {/* 主工作区在宽屏采用“画布 + 控制栏”，窄屏自动改为纵向布局。 */}
       <main className="mx-auto grid w-full max-w-[1800px] grid-cols-1 gap-4 p-4 sm:p-6 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="min-w-0 space-y-4">
+          <SimulationControlPanel />
           <InteractiveNetworkCanvas />
           <IterationCalculationPanel />
           <IterationHistoryPanel />
         </div>
 
         <aside className="space-y-4" aria-label="平差教学控制与状态">
-          <SimulationControlPanel />
           <SimulationStatusPanel />
           <DynamicLearningPath />
         </aside>

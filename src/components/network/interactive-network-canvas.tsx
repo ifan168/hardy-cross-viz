@@ -40,6 +40,8 @@ export function InteractiveNetworkCanvas() {
 
   const maxFlow = Math.max(...Object.values(currentFlows).map(Math.abs));
   const selectedPipe = network.pipes.find((pipe) => pipe.id === selectedPipeId) ?? null;
+  const selectedRow = currentStep?.rows.find((row) => row.pipeId === selectedPipeId);
+  const reversals = currentStep?.rows.filter((row) => row.reversed) ?? [];
   const handlePaneClick = useCallback(() => selectPipe(null), [selectPipe]);
 
   const nodes = useMemo<WaterNodeType[]>(
@@ -86,13 +88,8 @@ export function InteractiveNetworkCanvas() {
           zIndex: pipe.id === selectedPipeId || currentRow ? 8 : 1,
           data: {
             pipeName: pipe.name,
-            length: pipe.length,
-            diameter: pipe.diameter,
-            hazenWilliamsC: pipe.hazenWilliamsC,
-            resistance: pipe.resistance,
             flow,
-            flowBefore: currentRow?.flowBefore ?? null,
-            flowChange: currentRow?.correctionContribution ?? null,
+            reversedThisStep: currentRow?.reversed ?? false,
             flowUnit: network.flowUnit,
             color,
             selected: pipe.id === selectedPipeId,
@@ -108,7 +105,7 @@ export function InteractiveNetworkCanvas() {
   );
 
   return (
-    <Panel className="flex min-h-[640px] flex-col overflow-hidden">
+    <Panel className="flex flex-col overflow-hidden">
       <PanelHeader className="flex-col items-stretch sm:flex-row sm:items-center">
         <div>
           <div className="flex items-center gap-2">
@@ -122,24 +119,32 @@ export function InteractiveNetworkCanvas() {
         <div className="flex w-full flex-wrap items-center justify-start gap-x-3 gap-y-1.5 text-[11px] text-slate-500 sm:max-w-xl sm:justify-end">
           <span className="flex items-center gap-1.5">
             <span className="h-1 w-8 rounded-full bg-gradient-to-r from-sky-300 to-sky-800" />
-            流量大小
+            流量大小（{network.flowUnit}）
           </span>
           <span className="flex items-center gap-1">
             <span className="rounded bg-sky-100 px-1.5 py-0.5 font-semibold text-sky-700">本步</span>
             参与校正
           </span>
-          <span className="flex items-center gap-1">
-            <span className="rounded bg-emerald-100 px-1.5 py-0.5 font-semibold text-emerald-700">＋</span>
-            增加
-          </span>
-          <span className="flex items-center gap-1">
-            <span className="rounded bg-amber-100 px-1.5 py-0.5 font-semibold text-amber-700">−</span>
-            减少
+          <span className="flex items-center gap-1.5">
+            <span className="h-1 w-5 rounded-full bg-rose-500" />
+            与假定方向相反
           </span>
         </div>
       </PanelHeader>
 
-      <div className="relative h-[460px] w-full shrink-0 bg-slate-50/70 sm:h-[560px]">
+      <div className="space-y-1 border-b border-slate-100 bg-slate-50 px-4 py-2 text-xs text-slate-700 sm:px-5" aria-live="polite">
+        {phase === "idle"
+          ? "初始假定流量"
+          : currentStep
+            ? `第 ${currentStep.iteration} 轮 · ${currentStep.loopName} · 本步 Δq ${currentStep.correction.toFixed(3)} ${network.flowUnit}`
+            : "已开始 · 点击「下一步」校正左环"}
+        {reversals.map((row) => (
+          <p key={row.pipeId} className="font-medium text-rose-800">
+            {row.pipeId} 本步流向反转：{row.flowBefore.toFixed(3)} → {row.flowAfter.toFixed(3)} {network.flowUnit}（流量变号）
+          </p>
+        ))}
+      </div>
+      <div className="relative h-[clamp(220px,40vh,340px)] w-full shrink-0 bg-slate-50/70 lg:h-[clamp(340px,54vh,520px)]">
         <ReactFlow<WaterNodeType, PipeEdgeType>
           nodes={nodes}
           edges={edges}
@@ -158,21 +163,6 @@ export function InteractiveNetworkCanvas() {
           <Background variant={BackgroundVariant.Dots} gap={22} size={1.2} color="#cbd5e1" />
           <Controls showInteractive={false} position="bottom-left" />
         </ReactFlow>
-
-        <div className="pointer-events-none absolute left-4 top-4 z-10 rounded-lg border border-slate-200 bg-white/90 px-3 py-2 text-[11px] text-slate-500 shadow-sm backdrop-blur">
-          {phase === "idle"
-            ? "初始假定流量"
-            : currentStep
-              ? (
-                  <>
-                    <span className="sm:hidden">第 {currentStep.iteration} 轮 · {currentStep.loopName}</span>
-                    <span className="hidden sm:inline">
-                      第 {currentStep.iteration} 轮 · {currentStep.loopName} · 图中显示本步增减量
-                    </span>
-                  </>
-                )
-              : "已开始 · 点击“下一步”校正左环"}
-        </div>
 
       </div>
 
@@ -199,7 +189,9 @@ export function InteractiveNetworkCanvas() {
               </EducationalTooltip>
             </span>
             <span className="ml-auto font-semibold tabular-nums text-sky-700">
-              q = {(currentFlows[selectedPipe.id] ?? 0).toFixed(3)} {network.flowUnit}
+              {selectedRow
+                ? `q：${selectedRow.flowBefore.toFixed(3)} → ${selectedRow.flowAfter.toFixed(3)} ${network.flowUnit}`
+                : `q = ${(currentFlows[selectedPipe.id] ?? 0).toFixed(3)} ${network.flowUnit}`}
             </span>
           </div>
         ) : (

@@ -81,6 +81,13 @@ export function SimulationStatusPanel() {
             </p>
           ) : null}
         </div>
+        <details className="border-t border-slate-100 pt-3 text-xs text-slate-600">
+          <summary className="cursor-pointer font-medium">校正公式</summary>
+          <p className="mt-2 font-mono tabular-nums text-slate-800">
+            Δq = −Σh / Σ({network.exponent.toFixed(3)}·S·|q|<sup>{(network.exponent - 1).toFixed(3)}</sup>)
+          </p>
+          <p className="mt-1 leading-5">负号表示以校正量抵消当前环路的闭合差。</p>
+        </details>
       </PanelContent>
     </Panel>
   );
