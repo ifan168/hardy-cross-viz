@@ -1,3 +1,4 @@
+import { NetworkViewSwitch } from "@/components/network/network-view-switch";
 import {
   Background,
   BackgroundVariant,
@@ -144,27 +145,30 @@ export function InteractiveNetworkCanvas() {
           </p>
         ))}
       </div>
-      <div className="relative h-[clamp(220px,40vh,340px)] w-full shrink-0 bg-slate-50/70 lg:h-[clamp(340px,54vh,520px)]">
-        <ReactFlow<WaterNodeType, PipeEdgeType>
-          nodes={nodes}
-          edges={edges}
-          nodeTypes={nodeTypes}
-          edgeTypes={edgeTypes}
-          fitView
-          fitViewOptions={fitViewOptions}
-          minZoom={0.2}
-          maxZoom={1.8}
-          nodesConnectable={false}
-          elementsSelectable
-          onPaneClick={handlePaneClick}
-          proOptions={proOptions}
-          aria-label="双环给水管网拓扑图"
-        >
-          <Background variant={BackgroundVariant.Dots} gap={22} size={1.2} color="#cbd5e1" />
-          <Controls showInteractive={false} position="bottom-left" />
-        </ReactFlow>
+      <NetworkViewSwitch>
+        <div className="relative h-[clamp(220px,40vh,340px)] w-full shrink-0 bg-slate-50/70 lg:h-[clamp(340px,54vh,520px)]">
+          <ReactFlow<WaterNodeType, PipeEdgeType>
+            nodes={nodes}
+            edges={edges}
+            nodeTypes={nodeTypes}
+            edgeTypes={edgeTypes}
+            fitView
+            fitViewOptions={fitViewOptions}
+            minZoom={0.2}
+            maxZoom={1.8}
+            nodesConnectable={false}
+            elementsSelectable
+            onPaneClick={handlePaneClick}
+            proOptions={proOptions}
+            aria-label="双环给水管网拓扑图"
+          >
+            <Background variant={BackgroundVariant.Dots} gap={22} size={1.2} color="#cbd5e1" />
+            <Controls showInteractive={false} position="bottom-left" />
+          </ReactFlow>
 
-      </div>
+        </div>
+
+      </NetworkViewSwitch>
 
       <div className="border-t border-slate-100 bg-white px-5 py-3.5">
         {selectedPipe ? (

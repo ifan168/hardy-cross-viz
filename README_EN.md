@@ -21,6 +21,10 @@ An interactive Hardy Cross water-distribution network balancing visualizer for e
 - Complete iteration history, convergence feedback, and educational tooltips.
 - Responsive desktop and mobile layouts.
 
+## 3D tabletop
+
+Switch to the 3D tabletop to orbit, zoom or choose a top view. It shares the calculation step and pipe selection with 2D. Pipe lengths are schematic and diameter ratios are preserved. The tank and centrifugal pump are cosmetic, not part of the hydraulic model. Arrow animation is illustrative and can be paused; use 2D if WebGL is unavailable.
+
 ## Step-by-step correction
 
 The screenshot below shows the first correction of the right loop. P3 gains flow, while P5, P6, and P7 lose flow. P7 becomes negative after correction, so its pipe turns red and all direction arrows reverse immediately.
