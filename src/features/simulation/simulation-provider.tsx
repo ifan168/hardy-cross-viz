@@ -17,7 +17,7 @@ const simulationResult = runHardyCross(doubleLoopCase, {
 export function SimulationProvider({ children }: PropsWithChildren) {
   const [phase, setPhase] = useState<SimulationPhase>("idle");
   const [stepIndex, setStepIndex] = useState(-1);
-  const [selectedPipeId, setSelectedPipeId] = useState<string | null>("P3");
+  const [selectedPipeId, setSelectedPipeId] = useState<string | null>(null);
 
   const start = useCallback(() => {
     setPhase("running");
@@ -42,7 +42,7 @@ export function SimulationProvider({ children }: PropsWithChildren) {
   const reset = useCallback(() => {
     setStepIndex(-1);
     setPhase("idle");
-    setSelectedPipeId("P3");
+    setSelectedPipeId(null);
   }, []);
 
   const value = useMemo<SimulationContextValue>(() => {

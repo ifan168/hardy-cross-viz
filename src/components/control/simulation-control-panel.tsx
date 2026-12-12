@@ -1,128 +1,40 @@
-import { CheckCircle2, Eye, Play, RotateCcw, StepForward } from "lucide-react";
+import { Eye, Play, RotateCcw, StepForward } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { EducationalTooltip } from "@/components/ui/educational-tooltip";
-import { Panel, PanelContent, PanelHeader } from "@/components/ui/panel";
 import { useSimulation } from "@/features/simulation/use-simulation";
 
 export function SimulationControlPanel() {
-  const {
-    network,
-    phase,
-    stepIndex,
-    result,
-    progress,
-    start,
-    next,
-    showResult,
-    reset,
-  } = useSimulation();
-  const exponentMinusOne = (network.exponent - 1).toFixed(3);
-
-  const statusLabel = phase === "idle"
-    ? "尚未开始"
-    : phase === "completed"
-      ? "平差完成"
-      : "逐步计算中";
+  const { phase, stepIndex, result, progress, start, next, showResult, reset } = useSimulation();
+  const running = phase === "running";
+  const completed = phase === "completed";
+  const ActionIcon = running ? StepForward : Play;
 
   return (
-    <Panel>
-      <PanelHeader>
-        <div>
-          <h2 className="text-sm font-semibold text-slate-900">平差控制台</h2>
-          <p className="mt-1 text-xs text-slate-500">每次“下一步”完成一个环路校正</p>
-        </div>
-        <span
-          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium ${
-            phase === "completed"
-              ? "bg-emerald-50 text-emerald-700"
-              : phase === "running"
-                ? "bg-sky-50 text-sky-700"
-                : "bg-slate-100 text-slate-600"
-          }`}
-          aria-live="polite"
-        >
-          {phase === "completed" ? <CheckCircle2 className="size-3" aria-hidden="true" /> : null}
-          {statusLabel}
-        </span>
-      </PanelHeader>
-
-      <PanelContent>
-        <div className="grid grid-cols-2 gap-2.5">
-          <Button
-            type="button"
-            variant="primary"
-            className="w-full"
-            onClick={start}
-          >
-            <Play />
-            {phase === "idle" ? "开始平差" : "重新开始"}
+    <section aria-label="平差操作" className="rounded-xl border border-slate-200 bg-white px-3 py-3 sm:px-4">
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button type="button" variant="primary" onClick={running ? next : start}>
+            <ActionIcon aria-hidden="true" />
+            {running ? "下一步" : completed ? "重新开始" : "开始平差"}
           </Button>
-          <Button
-            type="button"
-            className="w-full"
-            onClick={next}
-            disabled={phase !== "running"}
-          >
-            <StepForward />
-            下一步
-          </Button>
-          <Button
-            type="button"
-            className="w-full"
-            onClick={showResult}
-            disabled={phase === "completed"}
-          >
-            <Eye />
-            直接看结果
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            className="w-full"
-            onClick={reset}
-            disabled={phase === "idle"}
-          >
-            <RotateCcw />
-            重置
-          </Button>
+          {!completed ? (
+            <Button type="button" size="sm" variant="ghost" onClick={showResult}>
+              <Eye aria-hidden="true" />直接看结果
+            </Button>
+          ) : null}
+          {phase !== "idle" ? (
+            <Button type="button" size="sm" variant="ghost" onClick={reset}>
+              <RotateCcw aria-hidden="true" />重置
+            </Button>
+          ) : null}
         </div>
-
-        <div className="mt-5 border-t border-slate-100 pt-5">
-          <div className="mb-2 flex items-center justify-between text-xs">
-            <span className="font-medium text-slate-600">计算进度</span>
-            <span className="tabular-nums text-slate-500">
-              {Math.round(progress)}% · {Math.max(stepIndex + 1, 0)}/{result.steps.length} 步
-            </span>
-          </div>
-          <div
-            className="h-1.5 overflow-hidden rounded-full bg-slate-100"
-            role="progressbar"
-            aria-label="平差计算进度"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={Math.round(progress)}
-          >
-            <div
-              className="h-full rounded-full bg-sky-600 transition-[width] duration-300"
-              style={{ width: `${progress}%` }}
-            />
-          </div>
+        <div className="flex items-center gap-2 text-xs tabular-nums text-slate-600 sm:ml-auto">
+          <span aria-live="polite">
+            {phase === "idle" ? "尚未开始" : completed ? "演示结束" : `第 ${stepIndex + 1} / ${result.steps.length} 步`}
+          </span>
+          <progress className="h-1.5 w-16 accent-sky-600" aria-label="平差计算进度" max={100} value={progress} />
         </div>
-
-        <div className="mt-4 rounded-xl bg-sky-50 px-3.5 py-3 text-xs leading-5 text-sky-900">
-          <div className="flex items-center gap-1.5 font-medium">
-            校正公式
-            <EducationalTooltip label="解释 Hardy Cross 校正公式" side="left">
-              海森-威廉指数 n = {network.exponent.toFixed(3)}；闭合差 Σh 越大，需要的流量校正越明显，负号使校正方向抵消当前闭合差。
-            </EducationalTooltip>
-          </div>
-          <p className="mt-1 font-mono text-[11px] tabular-nums">
-            Δq = −Σh / Σ({network.exponent.toFixed(3)}·S·|q|
-            <sup>{exponentMinusOne}</sup>)
-          </p>
-        </div>
-      </PanelContent>
-    </Panel>
+      </div>
+    </section>
   );
 }
