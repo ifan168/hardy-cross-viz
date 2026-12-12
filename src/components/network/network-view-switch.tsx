@@ -18,10 +18,16 @@ class GraphicsBoundary extends Component<{ children: ReactNode; fallback: ReactN
   }
 }
 
-export function NetworkViewSwitch({ children }: { children: ReactNode }) {
+interface NetworkViewSwitchProps {
+  children: ReactNode;
+  showAll: boolean;
+  fields: readonly PipeParameterId[];
+  onShowAllChange: (value: boolean) => void;
+  onFieldChange: (id: PipeParameterId, checked: boolean) => void;
+}
+
+export function NetworkViewSwitch({ children, showAll, fields, onShowAllChange, onFieldChange }: NetworkViewSwitchProps) {
   const [mode, setMode] = useState<"2d" | "3d">("3d");
-  const [showAll, setShowAll] = useState(false);
-  const [fields, setFields] = useState<PipeParameterId[]>(() => pipeParameters.map(({ id }) => id));
   const [view, setView] = useState<"angle" | "top">("angle");
   const [revision, setRevision] = useState(0);
   const [lost, setLost] = useState(false);
@@ -64,35 +70,30 @@ export function NetworkViewSwitch({ children }: { children: ReactNode }) {
           </div>
         )}
       </div>
+      <div className="space-y-2 border-b border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-800">
+        <label className="inline-flex cursor-pointer items-center gap-2 font-medium">
+          <input type="checkbox" className="size-4 accent-sky-700" checked={showAll}
+            onChange={(event) => onShowAllChange(event.target.checked)} />
+          显示所有管段参数
+        </label>
+        {showAll && (
+          <fieldset>
+            <legend className="sr-only">选择要显示的管段参数</legend>
+            <div className="flex flex-wrap gap-x-4 gap-y-2">
+              {pipeParameters.map(({ id, label }) => (
+                <label key={id} className="inline-flex min-h-8 cursor-pointer items-center gap-2">
+                  <input type="checkbox" className="size-4 accent-sky-700" checked={fields.includes(id)}
+                    onChange={(event) => onFieldChange(id, event.target.checked)} />
+                  {label}
+                </label>
+              ))}
+            </div>
+            {fields.length === 0 && <p className="text-xs text-slate-600">当前仅显示管段编号。</p>}
+          </fieldset>
+        )}
+      </div>
       {mode === "2d" ? children : (
         <>
-          {!lost && (
-            <div className="space-y-2 border-b border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-800">
-              <label className="inline-flex cursor-pointer items-center gap-2 font-medium">
-                <input type="checkbox" className="size-4 accent-sky-700" checked={showAll}
-                  onChange={(event) => setShowAll(event.target.checked)} />
-                显示所有管段参数
-              </label>
-              {showAll && (
-                <fieldset>
-                  <legend className="sr-only">选择要显示的管段参数</legend>
-                  <div className="flex flex-wrap gap-x-4 gap-y-2">
-                    {pipeParameters.map(({ id, label }) => (
-                      <label key={id} className="inline-flex min-h-8 cursor-pointer items-center gap-2">
-                        <input type="checkbox" className="size-4 accent-sky-700" checked={fields.includes(id)}
-                          onChange={(event) => {
-                            const checked = event.target.checked;
-                            setFields((previous) => checked ? [...previous, id] : previous.filter((field) => field !== id));
-                          }} />
-                        {label}
-                      </label>
-                    ))}
-                  </div>
-                  {fields.length === 0 && <p className="text-xs text-slate-600">当前仅显示管段编号。</p>}
-                </fieldset>
-              )}
-            </div>
-          )}
           {lost ? unavailable : (
             <GraphicsBoundary fallback={unavailable}>
               <div className="relative h-[clamp(250px,48vh,490px)] bg-slate-50">
@@ -116,32 +117,32 @@ export function NetworkViewSwitch({ children }: { children: ReactNode }) {
               ))}
             </div>
           </div>
-          {showAll && (
-            <div className="overflow-x-auto px-4 pb-4">
-              <table className="w-full whitespace-nowrap text-left text-xs tabular-nums text-slate-800">
-                <caption className="pb-2 text-left font-semibold">全部管段参数 · 随平差步骤更新</caption>
-                <thead className="bg-slate-100">
-                  <tr>
-                    <th scope="col" className="px-3 py-2">管段</th>
-                    {visibleFields.map(({ id, label, unit }) => (
-                      <th key={id} scope="col" className="px-3 py-2">{label}{unit ? `（${unit}）` : ""}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {network.pipes.map((pipe) => (
-                    <tr key={pipe.id} className="border-b border-slate-100">
-                      <th scope="row" className="px-3 py-2">{pipe.id}</th>
-                      {visibleFields.map(({ id, value }) => (
-                        <td key={id} className="px-3 py-2">{value(pipe, currentFlows[pipe.id] ?? pipe.initialFlow)}</td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
         </>
+      )}
+      {showAll && (
+        <div className="overflow-x-auto px-4 pb-4">
+          <table className="w-full whitespace-nowrap text-left text-xs tabular-nums text-slate-800">
+            <caption className="pb-2 text-left font-semibold">全部管段参数 · 随平差步骤更新</caption>
+            <thead className="bg-slate-100">
+              <tr>
+                <th scope="col" className="px-3 py-2">管段</th>
+                {visibleFields.map(({ id, label, unit }) => (
+                  <th key={id} scope="col" className="px-3 py-2">{label}{unit ? `（${unit}）` : ""}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {network.pipes.map((pipe) => (
+                <tr key={pipe.id} className="border-b border-slate-100">
+                  <th scope="row" className="px-3 py-2">{pipe.id}</th>
+                  {visibleFields.map(({ id, value }) => (
+                    <td key={id} className="px-3 py-2">{value(pipe, currentFlows[pipe.id] ?? pipe.initialFlow)}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </>
   );

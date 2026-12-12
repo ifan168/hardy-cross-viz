@@ -9,6 +9,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 
 export interface PipeEdgeData extends Record<string, unknown> {
   pipeName: string;
+  parameterLines: string[] | null;
   flow: number;
   reversedThisStep: boolean;
   flowUnit: string;
@@ -166,7 +167,7 @@ export function PipeEdge({
         <button
           type="button"
           onClick={() => data.onSelect(id)}
-          className={`nodrag nopan absolute inline-flex min-h-10 items-center gap-2 whitespace-nowrap rounded-lg border px-3 py-1.5 shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${
+          className={`nodrag nopan absolute inline-flex whitespace-nowrap rounded-lg border px-3 py-1.5 shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 ${data.parameterLines === null ? "min-h-10 items-center gap-2" : "flex-col items-center gap-0.5"} ${
             data.reversedThisStep
               ? "border-rose-400 bg-rose-50 text-rose-900 ring-2 ring-rose-100"
               : data.selected
@@ -179,10 +180,18 @@ export function PipeEdge({
             transform: `translate(-50%, -50%) translate(${labelX + data.labelOffsetX}px, ${labelY + data.labelOffsetY}px)`,
           }}
           aria-pressed={data.selected}
-          aria-label={`选择${data.pipeName}，当前流量 ${formatFlow(data.flow)} ${data.flowUnit}${directionLabel}`}
+          aria-label={data.parameterLines === null
+            ? `选择${data.pipeName}，当前流量 ${formatFlow(data.flow)} ${data.flowUnit}${directionLabel}`
+            : [`选择${data.pipeName}`, ...data.parameterLines].join("，") + directionLabel}
         >
           <span className="text-[15px] font-semibold">{id}</span>
-          <span className="font-mono text-[15px] tabular-nums">{formatFlow(data.flow)}</span>
+          {data.parameterLines === null ? (
+            <span className="font-mono text-[15px] tabular-nums">{formatFlow(data.flow)}</span>
+          ) : data.parameterLines.length > 0 && (
+            <span className={`grid gap-x-2 text-left font-mono text-[12px] leading-tight tabular-nums ${data.parameterLines.length > 1 ? "grid-cols-2" : ""}`}>
+              {data.parameterLines.map((line) => <span key={line}>{line}</span>)}
+            </span>
+          )}
         </button>
       </EdgeLabelRenderer>
     </>

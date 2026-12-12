@@ -9,11 +9,12 @@ import {
   type NodeTypes,
 } from "@xyflow/react";
 import { Network } from "lucide-react";
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, useState } from "react";
 
 import { EducationalTooltip } from "@/components/ui/educational-tooltip";
 import { Panel, PanelHeader } from "@/components/ui/panel";
 import { PipeEdge, type PipeEdgeType } from "@/features/network/pipe-edge";
+import { pipeParameterLines, pipeParameters, type PipeParameterId } from "@/features/network/pipe-parameters";
 import { WaterNode, type WaterNodeType } from "@/features/network/water-node";
 import { useSimulation } from "@/features/simulation/use-simulation";
 
@@ -39,6 +40,11 @@ export function InteractiveNetworkCanvas() {
     phase,
   } = useSimulation();
 
+  const [showAll, setShowAll] = useState(false);
+  const [fields, setFields] = useState<PipeParameterId[]>(() => pipeParameters.map(({ id }) => id));
+  const changeField = (id: PipeParameterId, checked: boolean) => {
+    setFields((previous) => checked ? [...previous, id] : previous.filter((field) => field !== id));
+  };
   const maxFlow = Math.max(...Object.values(currentFlows).map(Math.abs));
   const selectedPipe = network.pipes.find((pipe) => pipe.id === selectedPipeId) ?? null;
   const selectedRow = currentStep?.rows.find((row) => row.pipeId === selectedPipeId);
@@ -89,6 +95,7 @@ export function InteractiveNetworkCanvas() {
           zIndex: pipe.id === selectedPipeId || currentRow ? 8 : 1,
           data: {
             pipeName: pipe.name,
+            parameterLines: showAll ? pipeParameterLines(pipe, flow, fields) : null,
             flow,
             reversedThisStep: currentRow?.reversed ?? false,
             flowUnit: network.flowUnit,
@@ -102,7 +109,7 @@ export function InteractiveNetworkCanvas() {
           },
         };
       }),
-    [network, currentFlows, currentStep, maxFlow, selectedPipeId, selectPipe],
+    [network, currentFlows, currentStep, maxFlow, selectedPipeId, selectPipe, showAll, fields],
   );
 
   return (
@@ -145,7 +152,7 @@ export function InteractiveNetworkCanvas() {
           </p>
         ))}
       </div>
-      <NetworkViewSwitch>
+      <NetworkViewSwitch showAll={showAll} fields={fields} onShowAllChange={setShowAll} onFieldChange={changeField}>
         <div className="relative h-[clamp(220px,40vh,340px)] w-full shrink-0 bg-slate-50/70 lg:h-[clamp(340px,54vh,520px)]">
           <ReactFlow<WaterNodeType, PipeEdgeType>
             nodes={nodes}
