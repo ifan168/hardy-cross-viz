@@ -1,0 +1,74 @@
+name: Publish Shuiheng v0.1.0
+on:
+  push:
+    branches: [release/v0.1.0-publish]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
+        with:
+          ref: 7b9d9e51af31ed7f6bf2ee6dfa21ee3367415f81
+          persist-credentials: false
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run lint
+      - run: npm run build -- --base=./
+      - name: Package and inspect
+        run: |
+          set -euo pipefail
+          mkdir -p out stage/shuiheng-v0.1.0
+          cp -a dist/. stage/shuiheng-v0.1.0/
+          cp LICENSE stage/shuiheng-v0.1.0/
+          cat > stage/shuiheng-v0.1.0/使用说明.txt <<'EOF'
+          水衡 v0.1.0 · 给水环网平差教学系统
+          源码提交：7b9d9e51af31ed7f6bf2ee6dfa21ee3367415f81
+          在线：https://ifan168.github.io/hardy-cross-viz/
+
+          这是已编译的静态网页，不是 Windows 安装程序。
+          将本目录部署到静态网站，或使用本地 HTTP 服务打开。
+          如已安装 Python 3，在本目录打开终端运行：
+            python -m http.server 8000 --bind 127.0.0.1
+          再访问 http://127.0.0.1:8000/ 。不要直接双击 index.html。
+          3D 需要浏览器支持 WebGL；否则可用 2D。
+          EOF
+          (cd stage && zip -qr ../out/shuiheng-v0.1.0-web.zip shuiheng-v0.1.0)
+          unzip -t out/shuiheng-v0.1.0-web.zip
+          (cd out && sha256sum shuiheng-v0.1.0-web.zip > SHA256SUMS.txt)
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9
+        with:
+          path: out
+          name: shuiheng-release-assets
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN_ID: ${{ github.run_id }}
+    steps:
+      - name: Publish verified assets and tag
+        run: |
+          set -euo pipefail
+          test "$GH_REPO" = ifan168/hardy-cross-viz
+          gh run download "$RUN_ID" -n shuiheng-release-assets -D inputs
+          mkdir out
+          tar -xf inputs/artifact.tar -C out
+          (cd out && sha256sum -c SHA256SUMS.txt)
+          gh release create v0.1.0 out/shuiheng-v0.1.0-web.zip out/SHA256SUMS.txt \
+            --target 7b9d9e51af31ed7f6bf2ee6dfa21ee3367415f81 \
+            --title '水衡 v0.1.0 · 给水环网平差教学系统' \
+            --notes $'首个正式版。\n\n- 默认打开 3D 沙盘，也可切换到 2D。\n- 两种视图共用全管段参数开关和字段勾选。\n- 流量随 Hardy Cross 平差步骤更新，可查看迭代和流向反转。\n\n[在线体验](https://ifan168.github.io/hardy-cross-viz/) · ZIP 为静态网页部署包，内含使用说明。'
