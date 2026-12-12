@@ -7,6 +7,7 @@ import {
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
 import { flowDirection, layoutScene, type ScenePoint } from "@/features/network/network-scene-layout";
+import { pipeParameterLines, type PipeParameterId } from "@/features/network/pipe-parameters";
 import type { NetworkCase } from "@/features/network/network-types";
 
 type CameraView = "angle" | "top";
@@ -21,6 +22,7 @@ interface SceneProps {
   cameraView: CameraView;
   cameraRevision: number;
   animate: boolean;
+  labelFields: readonly PipeParameterId[] | null;
   onGraphicsLost: () => void;
 }
 
@@ -72,40 +74,47 @@ function roundedRoute(points: ScenePoint[]) {
   return route;
 }
 
-function InfoTag({ text, point }: { text: string; point: Vector3 }) {
-  // Canvas textures are small and disposed when the label changes or 2D is selected.
+function InfoTag({ text, point, detailed = false }: { text: string; point: Vector3; detailed?: boolean }) {
   const ref = useRef<CanvasTexture | null>(null);
   const { invalidate } = useThree();
+  const count = text.split("\n").length;
+  const width = detailed ? 320 : 256;
+  const height = detailed ? 16 + count * 34 : 64;
+  const scale = detailed ? 2.9 : 1.85;
+  const canvas = useMemo(() => {
+    const element = document.createElement("canvas");
+    element.width = width;
+    element.height = height;
+    return element;
+  }, [width, height]);
+
   useEffect(() => {
     const texture = ref.current;
-    const ctx = texture?.image?.getContext("2d");
+    const ctx = canvas.getContext("2d");
     if (!ctx || !texture) return;
-    ctx.clearRect(0, 0, 256, 64);
+    ctx.clearRect(0, 0, width, height);
     ctx.fillStyle = "#f8fcff";
-    ctx.strokeStyle = "#93b1c8";
+    ctx.strokeStyle = "#7195b1";
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.roundRect(1, 4, 254, 56, 14);
+    ctx.roundRect(1, 3, width - 2, height - 6, 12);
     ctx.fill();
     ctx.stroke();
-    ctx.font = "600 28px system-ui";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillStyle = "#102d44";
-    ctx.fillText(text, 128, 33, 236);
+    text.split("\n").forEach((line, index) => {
+      ctx.font = `${index === 0 ? 700 : 550} ${detailed ? 30 : 28}px system-ui`;
+      ctx.fillText(line, width / 2, detailed ? 25 + index * 34 : 33, width - 14);
+    });
     texture.colorSpace = SRGBColorSpace;
     texture.needsUpdate = true;
     invalidate();
-  }, [text, invalidate]);
+  }, [canvas, text, width, height, detailed, invalidate]);
 
-  const canvas = useMemo(() => {
-    const element = document.createElement("canvas");
-    element.width = 256;
-    element.height = 64;
-    return element;
-  }, []);
   return (
-    <sprite position={point} scale={[1.85, 0.4625, 1]} raycast={() => {}}>
+    <sprite position={point} center={detailed ? [0.5, 0.1] : [0.5, 0.5]}
+      scale={[scale, scale * height / width, 1]} raycast={() => {}}>
       <spriteMaterial transparent depthTest={false} depthWrite={false}>
         <canvasTexture ref={ref} attach="map" args={[canvas]} />
       </spriteMaterial>
@@ -146,9 +155,10 @@ function FlowMarkers({ route, radius, flow, animate, color }: {
   );
 }
 
-function PipeModel({ entry, flow, active, dim, selected, flipped, animate, pick }: {
+function PipeModel({ entry, flow, active, dim, selected, flipped, animate, labelFields, pick }: {
   entry: ReturnType<typeof layoutScene>["pipes"][number];
   flow: number; active: boolean; dim: boolean; selected: boolean; flipped: boolean; animate: boolean;
+  labelFields: readonly PipeParameterId[] | null;
   pick: (event: ThreeEvent<MouseEvent>) => void;
 }) {
   const { points, radius, pipe } = entry;
@@ -161,6 +171,11 @@ function PipeModel({ entry, flow, active, dim, selected, flipped, animate, pick 
   const color = flowDirection(flow) < 0 ? (dim ? "#a86a73" : "#bf3656")
     : selected ? "#1877c2" : active ? "#259bc5" : dim ? "#8b9fae" : "#45738e";
   const markerColor = flowDirection(flow) < 0 ? "#e11d48" : dim ? "#405c71" : "#05628c";
+
+  const values = labelFields === null ? [] : pipeParameterLines(pipe, flow, labelFields);
+  const lines = [pipe.id];
+  if (values.length > 0) lines.push(values[0]);
+  for (let i = 1; i < values.length; i += 2) lines.push(values.slice(i, i + 2).join("  ·  "));
 
   return (
     <group onClick={pick}>
@@ -175,7 +190,9 @@ function PipeModel({ entry, flow, active, dim, selected, flipped, animate, pick 
         </mesh>
       ))}
       <FlowMarkers route={route} radius={radius} flow={flow} animate={animate && !dim} color={markerColor} />
-      {(selected || flipped) && <InfoTag text={`${pipe.id}  ${flow.toFixed(3)}`} point={labelPoint} />}
+      {labelFields !== null
+        ? <InfoTag text={lines.join("\n")} point={labelPoint} detailed />
+        : (selected || flipped) && <InfoTag text={`${pipe.id}  ${flow.toFixed(3)}`} point={labelPoint} />}
     </group>
   );
 }
@@ -273,7 +290,7 @@ export default function NetworkScene3D(props: SceneProps) {
         const selected = props.selectedId === pipe.id;
         return <PipeModel key={pipe.id} entry={entry} flow={props.flows[pipe.id] ?? pipe.initialFlow}
           active={active} selected={selected} dim={props.activeIds.length > 0 && !active && !selected}
-          flipped={props.reversedIds.includes(pipe.id)} animate={props.animate}
+          flipped={props.reversedIds.includes(pipe.id)} animate={props.animate} labelFields={props.labelFields}
           pick={(event) => { event.stopPropagation(); props.selectPipe(pipe.id); }} />;
       })}
     </Canvas>

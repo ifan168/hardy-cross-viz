@@ -23,7 +23,7 @@ An interactive Hardy Cross water-distribution network balancing visualizer for e
 
 ## 3D tabletop
 
-Switch to the 3D tabletop to orbit, zoom or choose a top view. It shares the calculation step and pipe selection with 2D. Pipe lengths are schematic and diameter ratios are preserved. The tank and centrifugal pump are cosmetic, not part of the hydraulic model. Arrow animation is illustrative and can be paused; use 2D if WebGL is unavailable.
+The app opens in the 3D tabletop by default. Enable the all-pipe parameter option to choose which of flow, length, diameter, Hazen–Williams coefficient and resistance appear on every pipe. Orbit, zoom or choose a top view. It shares the calculation step and pipe selection with 2D. Pipe lengths are schematic and diameter ratios are preserved. The tank and centrifugal pump are cosmetic, not part of the hydraulic model. Arrow animation is illustrative and can be paused; use 2D if WebGL is unavailable.
 
 ## Step-by-step correction
 
